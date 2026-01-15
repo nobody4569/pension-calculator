@@ -1,0 +1,115 @@
+
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>勞退試算（新制）— 極簡版</title>
+  <!-- 可選：輕量美化 -->
+  <link rel="stylesheet" href="https://unpkg.com/@picocss/pico@2/css/pico.classless.min.css">
+  <style>
+    :root { --accent: #2563eb; }
+    h1 { color: var(--accent); margin-bottom: 0.2rem; }
+    .muted { color: #6b7280; font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+    output { font-weight: 700; }
+    footer { margin-top: 2rem; font-size: 0.9rem; }
+    .note { background:#f8fafc; padding:0.75rem; border:1px solid #e5e7eb; border-radius:8px;}
+    .warn { color:#b45309; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>勞退試算（新制）</h1>
+    <p class="muted">預設雇主提撥 <strong>8%</strong>（可修改）、員工自提 0–6%。利率為年化報酬（可填近期最低保證收益率）。</p>
+
+    <form id="form" oninput="calc()">
+      <div class="grid">
+        <label>
+          月薪（或投保薪資）<br>
+          <input type="number" id="salary" min="0" step="100" value="50000" required>
+        </label>
+        <label>
+          年資 / 投資期間（年）<br>
+          <input type="number" id="years" min="1" step="1" value="30" required>
+        </label>
+        <label>
+          雇主提撥率（%）<br>
+          <input type="number" id="erRate" min="6" max="15" step="0.5" value="8">
+        </label>
+        <label>
+          員工自提率（%）<br>
+          <input type="number" id="eeRate" min="0" max="6" step="0.5" value="0">
+        </label>
+        <label>
+          年化報酬率（%）<br>
+          <input type="number" id="apy" min="0" step="0.1" value="2.0">
+        </label>
+        <label>
+          年薪資成長率（% / 選填）<br>
+          <input type="number" id="g" min="0" step="0.5" value="0">
+        </label>
+      </div>
+    </form>
+
+    <section class="note">
+      <p>結果（名目）：</p>
+      <ul>
+        <li>累積本金：<output id="principal">—</output> 元</li>
+        <li>估算收益：<output id="interest">—</output> 元</li>
+        <li>期末總額：<output id="total">—</output> 元</li>
+        <li>月提繳合計（起始）：<output id="mContrib">—</output> 元 / 月</li>
+      </ul>
+    </section>
+
+    <footer>
+      <p class="warn">
+        說明：最低保證收益率由基金運用局公告，法規見《勞工退休金條例施行細則》第 32 條；
+        實際個人帳戶以勞保局資料為準。雇主提撥 8% 可依公司政策調整。
+      </p>
+      <ul>
+        <li>公司提撥 8%（OMT 環境常見值）：參考《[OMT Manager Handbook_Q3-24_V1](https://microncorp.sharepoint.com/sites/grpMTFWDPM/MTF_WFD%20Subsite/OMT%20Leadership%20Bootcamp/OMT%20Leadership%20Development%20Materials/OMT%20Manager%20Handbook_Q3-24_V1.pdf?web=1&EntityRepresentationId=c2b8a766-60c4-4e00-896c-8aa92503915f)》 [1](https://microncorp.sharepoint.com/sites/grpMTFWDPM/MTF_WFD%20Subsite/OMT%20Leadership%20Bootcamp/OMT%20Leadership%20Development%20Materials/OMT%20Manager%20Handbook_Q3-24_V1.pdf?web=1)</li>
+        <li>最低保證收益率與細則：參考《[10勞工退休金條例施行細則](https://microncorp.sharepoint.com/sites/TWEHS/Event/Shared%20Documents/%e7%a8%bd%e6%a0%b8%e6%a2%9d%e4%be%8b%e7%9b%b8%e9%97%9c/%e6%b3%95%e8%a6%8f%e6%9f%a5%e8%a9%a2/20251125133216547/10%e5%8b%9e%e5%b7%a5%e9%80%80%e4%bc%91%e9%87%91%e6%a2%9d%e4%be%8b%e6%96%bd%e8%a1%8c%e7%b4%b0%e5%89%87.pdf?web=1&EntityRepresentationId=d35f2ca7-8382-4efc-accd-fb959e9e0018)》 [2](https://microncorp.sharepoint.com/sites/TWEHS/Event/Shared%20Documents/%e7%a8%bd%e6%a0%b8%e6%a2%9d%e4%be%8b%e7%9b%b8%e9%97%9c/%e6%b3%95%e8%a6%8f%e6%9f%a5%e8%a9%a2/20251125133216547/10%e5%8b%9e%e5%b7%a5%e9%80%80%e4%bc%91%e9%87%91%e6%a2%9d%e4%be%8b%e6%96%bd%e8%a1%8c%e7%b4%b0%e5%89%87.pdf?web=1)</li>
+      </ul>
+    </footer>
+  </main>
+
+  <script>
+    // 以「每月複利」推估，並支援年薪資成長率（g）
+    function calc() {
+      const salary = +document.querySelector('#salary').value || 0;
+      const years  = +document.querySelector('#years').value || 0;
+      const erRate = (+document.querySelector('#erRate').value || 0) / 100;
+      const eeRate = (+document.querySelector('#eeRate').value || 0) / 100;
+      const apy    = (+document.querySelector('#apy').value || 0) / 100;
+      const g      = (+document.querySelector('#g').value || 0) / 100;
+
+      const r = apy / 12; // 月利率
+      const months = Math.max(0, Math.floor(years * 12));
+      let principal = 0, total = 0;
+
+      for (let m = 0; m < months; m++) {
+        // 依年薪資成長率逐年調整月薪（每 12 個月調一次）
+        const yearIdx = Math.floor(m / 12);
+        const adjSalary = salary * Math.pow(1 + g, yearIdx);
+
+        const contrib = adjSalary * (erRate + eeRate);
+        principal += contrib;
+
+        // 每月投入後複利
+        total = (total + contrib) * (1 + r);
+      }
+
+      const interest = total - principal;
+
+      const fmt = x => x.toLocaleString('zh-Hant-TW', { maximumFractionDigits: 0 });
+      document.querySelector('#mContrib').value = fmt(Math.round(salary * (erRate + eeRate)));
+      document.querySelector('#principal').value = fmt(Math.round(principal));
+      document.querySelector('#interest').value  = fmt(Math.round(interest));
+      document.querySelector('#total').value     = fmt(Math.round(total));
+    }
+    calc();
+  </script>
+</body>
+</html>
